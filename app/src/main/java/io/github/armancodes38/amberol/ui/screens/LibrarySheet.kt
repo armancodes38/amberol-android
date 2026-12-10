@@ -128,7 +128,11 @@ fun LibraryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(listOf(palette.top, palette.bottom)),
+                Brush.verticalGradient(
+                    0.0f to palette.top,
+                    0.52f to palette.mid,
+                    1.0f to palette.bottom,
+                ),
             )
             .statusBarsPadding()
             .navigationBarsPadding(),
@@ -217,15 +221,6 @@ fun LibraryScreen(
                         if (showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
                         contentDescription = "Search",
                         tint = Color.White,
-                    )
-                }
-
-                // Downloader button
-                IconButton(onClick = onOpenDownloader) {
-                    Icon(
-                        Icons.Rounded.Download,
-                        contentDescription = "Download Music",
-                        tint = palette.accent,
                     )
                 }
             }

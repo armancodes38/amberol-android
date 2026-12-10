@@ -34,8 +34,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class PaletteColors(
-    val top: Color = Color(0xFF4A3525),
-    val bottom: Color = Color(0xFF1A1411),
+    val top: Color = Color(0xFF4C392C),
+    val mid: Color = Color(0xFF2F241D),
+    val bottom: Color = Color(0xFF191513),
     val accent: Color = Color(0xFFF5A623),
 )
 
@@ -395,25 +396,40 @@ class AmberolViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun extractPaletteColors(bitmap: Bitmap): PaletteColors =
         withContext(Dispatchers.Default) {
             val palette = Palette.from(bitmap).generate()
-            val dominantInt = palette.getDarkVibrantColor(
-                palette.getDarkMutedColor(
-                    palette.getDominantColor(0xFF4A3525.toInt()),
-                ),
-            )
-            val vibrantInt = palette.getVibrantColor(
-                palette.getLightVibrantColor(0xFFF5A623.toInt()),
-            )
-            val top = darkenColor(Color(dominantInt), 0.72f)
-            val bottom = darkenColor(Color(dominantInt), 0.28f)
-            PaletteColors(top = top, bottom = bottom, accent = Color(vibrantInt))
+            val primarySwatch = palette.vibrantSwatch
+                ?: palette.mutedSwatch
+                ?: palette.dominantSwatch
+                ?: palette.darkVibrantSwatch
+                ?: palette.darkMutedSwatch
+
+            val baseColor = primarySwatch?.rgb?.let { Color(it) } ?: Color(0xFF4C392C)
+            val accentColor = (palette.lightVibrantSwatch ?: palette.vibrantSwatch)
+                ?.rgb?.let { Color(it) }
+                ?: Color(0xFFF5A623)
+
+            // Keep luminance in a lush Amberol-like range (never crushed to pure black on B&W covers)
+            val top = liftAndTone(baseColor, minLum = 0.22f, maxLum = 0.40f)
+            val mid = liftAndTone(baseColor, minLum = 0.14f, maxLum = 0.25f)
+            val bottom = liftAndTone(baseColor, minLum = 0.08f, maxLum = 0.14f)
+
+            PaletteColors(top = top, mid = mid, bottom = bottom, accent = accentColor)
         }
 
-    private fun darkenColor(c: Color, factor: Float): Color = Color(
-        red = (c.red * factor).coerceIn(0f, 1f),
-        green = (c.green * factor).coerceIn(0f, 1f),
-        blue = (c.blue * factor).coerceIn(0f, 1f),
-        alpha = 1f,
-    )
+    private fun liftAndTone(c: Color, minLum: Float, maxLum: Float): Color {
+        val lum = 0.299f * c.red + 0.587f * c.green + 0.114f * c.blue
+        if (lum < 0.04f) {
+            // Very dark / black artwork -> soft neutral charcoal-slate gradient (like macOS/Windows Amberol)
+            return Color(minLum, minLum, (minLum * 1.04f).coerceAtMost(1f), 1f)
+        }
+        val targetLum = lum.coerceIn(minLum, maxLum)
+        val scale = targetLum / lum
+        return Color(
+            red = (c.red * scale).coerceIn(0.06f, 0.72f),
+            green = (c.green * scale).coerceIn(0.06f, 0.72f),
+            blue = (c.blue * scale).coerceIn(0.06f, 0.72f),
+            alpha = 1f,
+        )
+    }
 
     private fun Song.toMediaItem(): MediaItem {
         val meta = MediaMetadata.Builder()

@@ -26,9 +26,10 @@ It combines an adaptive album-art player with a built-in `yt-dlp` + `FFmpeg` aud
 
 | Feature | Description |
 | :--- | :--- |
-| **Adaptive Cover-Art Gradient** | Extracts each song's dominant palette via AndroidX `Palette` and smoothly animates the full-screen background gradient. |
-| **Interactive Waveform Scrubber** | Tap or drag across the vertical waveform bar to seek with elapsed and remaining time readouts. |
-| **Auto Square Cover Art** | Automatically center-crops widescreen (16:9) thumbnails into crisp `1:1` square album art across both existing and newly downloaded tracks. |
+| **Adaptive Cover-Art Gradient** | Extracts each song's dominant palette via AndroidX `Palette` and smoothly animates a luminous 3-stop gradient with a soft radial ambient glow behind the cover art. |
+| **macOS / iOS-Style Floating Glass Dock** | Minimalist, uncluttered Now Playing screen with a sleek translucent floating dock (`Library`, `Shuffle`, `Repeat`, `Downloader`) and spring-animated micro-interactions. |
+| **Interactive Hairline Waveform Scrubber** | Tap or drag across the fine 74-bar vertical waveform to seek with crisp elapsed and remaining time readouts. |
+| **Apple Music–Style Spring Cover Art** | Automatically center-crops widescreen (16:9) thumbnails into crisp `1:1` square album art that gently scales with spring physics when playing or paused. |
 | **Library Tabs (`All Songs`, `Playlists`, `Artists`)** | Browse your full library, create persistent custom playlists with a searchable song picker, or jump through Artists using a Contacts-style **A–Z quick-jump sidebar** with preserved scroll position. |
 | **Live Refresh & Sorting** | Refresh your library anytime without interrupting playback, search instantly, and sort by Title, Artist, Album, Duration, or Recently Added. |
 | **Built-in Music Downloader** | Paste any YouTube or YouTube Music link — or use Android's **Share → Amberol** menu — to download single songs or full playlists as `.opus` with embedded `720×720` square artwork into `Music/Amberol`. Includes a 1-tap **Update yt-dlp** button. |

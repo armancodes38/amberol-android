@@ -2,11 +2,18 @@ package io.github.armancodes38.amberol.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +27,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -39,8 +47,8 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -61,6 +69,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -71,6 +81,7 @@ import io.github.armancodes38.amberol.data.RepeatState
 import io.github.armancodes38.amberol.ui.AmberolViewModel
 import io.github.armancodes38.amberol.ui.components.WaveformScrubber
 import io.github.armancodes38.amberol.ui.components.formatTimeMs
+import io.github.armancodes38.amberol.ui.components.iosBounceClick
 
 @Composable
 fun AmberolMainScreen(
@@ -127,8 +138,19 @@ fun AmberolMainScreen(
         }
     }
 
-    val animatedTop by animateColorAsState(palette.top, tween(600), label = "bgTop")
-    val animatedBottom by animateColorAsState(palette.bottom, tween(600), label = "bgBottom")
+    val animatedTop by animateColorAsState(palette.top, tween(700), label = "bgTop")
+    val animatedMid by animateColorAsState(palette.mid, tween(700), label = "bgMid")
+    val animatedBottom by animateColorAsState(palette.bottom, tween(700), label = "bgBottom")
+
+    // Apple Music / iOS spring scale on cover art: gently expands while playing, relaxes when paused
+    val coverScale by animateFloatAsState(
+        targetValue = if (isPlaying) 1.0f else 0.94f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow,
+        ),
+        label = "coverScale",
+    )
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -137,86 +159,97 @@ fun AmberolMainScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Brush.verticalGradient(listOf(animatedTop, animatedBottom))),
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to animatedTop,
+                        0.52f to animatedMid,
+                        1.0f to animatedBottom,
+                    ),
+                ),
         ) {
+            // Subtle ambient radial glow behind the album art (Windows Amberol / macOS atmosphere)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.08f),
+                                Color.Transparent,
+                            ),
+                            radius = 900f,
+                        ),
+                    ),
+            )
+
             if (!hasAudioPermission) {
                 PermissionGate(
                     accentColor = palette.accent,
                     onRequestPermission = onRequestPermission,
                 )
             } else {
-                // Main Amberol Now Playing Screen
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .statusBarsPadding()
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                        .padding(horizontal = 26.dp, vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // Top Bar
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    // Ultra-minimal top bar (no duplicate Library / Download buttons)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
                     ) {
-                        IconButton(onClick = { showLibrary = true }) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.QueueMusic,
-                                contentDescription = "Open Library",
-                                tint = Color.White,
-                            )
-                        }
-
                         Text(
                             text = "Amberol",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.6.sp,
+                            color = Color.White.copy(alpha = 0.58f),
+                            modifier = Modifier.align(Alignment.Center),
                         )
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = {
-                                    downloaderInitialUrl = ""
-                                    showDownloader = true
-                                },
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Download,
-                                    contentDescription = "Music Downloader",
-                                    tint = if (downloadState.isDownloading) palette.accent else Color.White,
-                                )
-                            }
-                            IconButton(onClick = { showAbout = true }) {
-                                Icon(
-                                    Icons.Rounded.Info,
-                                    contentDescription = "About Amberol",
-                                    tint = Color.White.copy(alpha = 0.85f),
-                                )
-                            }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                .iosBounceClick { showAbout = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Rounded.MoreHoriz,
+                                contentDescription = "About Amberol",
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
 
-                    Spacer(Modifier.weight(0.6f))
+                    Spacer(Modifier.weight(0.55f))
 
                     if (currentSong == null) {
-                        // Empty state (matching GNOME Amberol welcome view)
+                        // Clean minimal welcome view
                         Surface(
                             shape = CircleShape,
                             color = Color.White.copy(alpha = 0.12f),
-                            modifier = Modifier.size(96.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                            modifier = Modifier.size(92.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Rounded.MusicNote,
                                     contentDescription = null,
                                     tint = palette.accent,
-                                    modifier = Modifier.size(48.dp),
+                                    modifier = Modifier.size(44.dp),
                                 )
                             }
                         }
-                        Spacer(Modifier.height(20.dp))
+                        Spacer(Modifier.height(22.dp))
                         Text(
                             text = "Play music, nothing else",
                             fontSize = 22.sp,
@@ -226,53 +259,64 @@ fun AmberolMainScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Download tracks from YouTube / YouTube Music or refresh your local Music folder.",
+                            text = "Download tracks from YouTube / YouTube Music or scan your local Music folder.",
                             fontSize = 14.sp,
-                            color = Color.White.copy(alpha = 0.7f),
+                            color = Color.White.copy(alpha = 0.68f),
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(26.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(
                                 onClick = {
                                     downloaderInitialUrl = ""
                                     showDownloader = true
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = palette.accent,
                                     contentColor = Color(0xFF141110),
                                 ),
                             ) {
                                 Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.size(8.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Download Music", fontWeight = FontWeight.SemiBold)
                             }
                             Button(
                                 onClick = { viewModel.refreshLibrary(showFeedback = true) },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.White.copy(alpha = 0.16f),
+                                    containerColor = Color.White.copy(alpha = 0.14f),
                                     contentColor = Color.White,
                                 ),
                             ) {
                                 Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.size(6.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("Scan")
                             }
                         }
+                        Spacer(Modifier.weight(1f))
                     } else {
                         val song = currentSong!!
 
-                        // 1:1 Square Center-Cropped Album Cover
+                        // 1:1 Square Center-Cropped Album Cover with iOS spring scale & soft depth
                         Box(
                             modifier = Modifier
-                                .widthIn(max = 310.dp)
-                                .fillMaxWidth(0.84f)
+                                .widthIn(max = 316.dp)
+                                .fillMaxWidth(0.86f)
                                 .aspectRatio(1f)
-                                .shadow(20.dp, RoundedCornerShape(18.dp))
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.10f)),
+                                .graphicsLayer {
+                                    scaleX = coverScale
+                                    scaleY = coverScale
+                                }
+                                .shadow(
+                                    elevation = if (isPlaying) 28.dp else 14.dp,
+                                    shape = RoundedCornerShape(22.dp),
+                                    ambientColor = Color.Black.copy(alpha = 0.55f),
+                                    spotColor = Color.Black.copy(alpha = 0.65f),
+                                )
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(Color.White.copy(alpha = 0.10f))
+                                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(22.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (coverBitmap != null) {
@@ -287,14 +331,14 @@ fun AmberolMainScreen(
                                     Icons.Rounded.MusicNote,
                                     contentDescription = null,
                                     tint = Color.White.copy(alpha = 0.55f),
-                                    modifier = Modifier.size(80.dp),
+                                    modifier = Modifier.size(76.dp),
                                 )
                             }
                         }
 
-                        Spacer(Modifier.height(26.dp))
+                        Spacer(Modifier.height(28.dp))
 
-                        // Amberol Interactive Waveform Scrubber
+                        // Fine Windows-Amberol-style Interactive Waveform Scrubber
                         val progress = if (durationMs > 0L) {
                             (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
                         } else 0f
@@ -308,29 +352,32 @@ fun AmberolMainScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp),
+                                .padding(top = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = formatTimeMs(positionMs),
                                 fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.72f),
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.65f),
                             )
                             val remaining = (durationMs - positionMs).coerceAtLeast(0L)
                             Text(
                                 text = "-${formatTimeMs(remaining)}",
                                 fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.72f),
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White.copy(alpha = 0.65f),
                             )
                         }
 
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(20.dp))
 
-                        // Song Metadata
+                        // Song Metadata (hide duplicate Album if identical to Title)
                         Text(
                             text = song.title,
-                            fontSize = 22.sp,
+                            fontSize = 23.sp,
                             fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp,
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -340,159 +387,107 @@ fun AmberolMainScreen(
                         Text(
                             text = song.artist,
                             fontSize = 15.sp,
-                            color = Color.White.copy(alpha = 0.82f),
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.78f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                         )
-                        Text(
-                            text = song.album,
-                            fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.58f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
+                        if (song.album.isNotBlank() && !song.album.equals(song.title, ignoreCase = true)) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = song.album,
+                                fontSize = 13.sp,
+                                color = Color.White.copy(alpha = 0.52f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
 
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.height(26.dp))
 
-                        // Main Transport Controls
+                        // Tactile macOS/iOS Transport Controls
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(26.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.14f),
-                                modifier = Modifier.size(52.dp),
+                            GlassCircleButton(
+                                size = 54.dp,
+                                fillAlpha = 0.11f,
+                                onClick = { viewModel.skipPrevious() },
                             ) {
-                                IconButton(onClick = { viewModel.skipPrevious() }) {
-                                    Icon(
-                                        Icons.Rounded.SkipPrevious,
-                                        contentDescription = "Previous",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(30.dp),
-                                    )
-                                }
+                                Icon(
+                                    Icons.Rounded.SkipPrevious,
+                                    contentDescription = "Previous",
+                                    tint = Color.White.copy(alpha = 0.95f),
+                                    modifier = Modifier.size(30.dp),
+                                )
                             }
 
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.24f),
-                                modifier = Modifier.size(68.dp),
+                            GlassCircleButton(
+                                size = 70.dp,
+                                fillAlpha = 0.22f,
+                                borderAlpha = 0.24f,
+                                onClick = { viewModel.togglePlayPause() },
                             ) {
-                                IconButton(onClick = { viewModel.togglePlayPause() }) {
-                                    Icon(
-                                        if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                        contentDescription = if (isPlaying) "Pause" else "Play",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(38.dp),
-                                    )
-                                }
+                                Icon(
+                                    if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = if (isPlaying) "Pause" else "Play",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(38.dp),
+                                )
                             }
 
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.14f),
-                                modifier = Modifier.size(52.dp),
+                            GlassCircleButton(
+                                size = 54.dp,
+                                fillAlpha = 0.11f,
+                                onClick = { viewModel.skipNext() },
                             ) {
-                                IconButton(onClick = { viewModel.skipNext() }) {
-                                    Icon(
-                                        Icons.Rounded.SkipNext,
-                                        contentDescription = "Next",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(30.dp),
-                                    )
-                                }
+                                Icon(
+                                    Icons.Rounded.SkipNext,
+                                    contentDescription = "Next",
+                                    tint = Color.White.copy(alpha = 0.95f),
+                                    modifier = Modifier.size(30.dp),
+                                )
                             }
                         }
 
                         Spacer(Modifier.weight(1f))
-
-                        // Bottom Amberol Action Row: Library | Shuffle | Repeat | Downloader
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.14f),
-                                modifier = Modifier.size(46.dp),
-                            ) {
-                                IconButton(onClick = { showLibrary = true }) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.QueueMusic,
-                                        contentDescription = "Library",
-                                        tint = Color.White,
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                shape = CircleShape,
-                                color = if (shuffleEnabled) Color.White.copy(alpha = 0.28f)
-                                else Color.White.copy(alpha = 0.12f),
-                                modifier = Modifier.size(46.dp),
-                            ) {
-                                IconButton(onClick = { viewModel.toggleShuffle() }) {
-                                    Icon(
-                                        Icons.Rounded.Shuffle,
-                                        contentDescription = "Shuffle",
-                                        tint = if (shuffleEnabled) palette.accent else Color.White.copy(alpha = 0.8f),
-                                    )
-                                }
-                            }
-
-                            val repeatActive = repeatState != RepeatState.OFF
-                            Surface(
-                                shape = CircleShape,
-                                color = if (repeatActive) Color.White.copy(alpha = 0.28f)
-                                else Color.White.copy(alpha = 0.12f),
-                                modifier = Modifier.size(46.dp),
-                            ) {
-                                IconButton(onClick = { viewModel.cycleRepeatMode() }) {
-                                    Icon(
-                                        imageVector = if (repeatState == RepeatState.ONE)
-                                            Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                        contentDescription = "Repeat mode",
-                                        tint = if (repeatActive) palette.accent else Color.White.copy(alpha = 0.8f),
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                shape = CircleShape,
-                                color = if (downloadState.isDownloading) palette.accent.copy(alpha = 0.28f)
-                                else Color.White.copy(alpha = 0.14f),
-                                modifier = Modifier.size(46.dp),
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        downloaderInitialUrl = ""
-                                        showDownloader = true
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Download,
-                                        contentDescription = "Download",
-                                        tint = if (downloadState.isDownloading) palette.accent else Color.White,
-                                    )
-                                }
-                            }
-                        }
                     }
 
-                    Spacer(Modifier.weight(0.4f))
+                    // macOS / iOS Floating Glass Dock (single clean bar, zero duplicate buttons!)
+                    FloatingGlassDock(
+                        shuffleEnabled = shuffleEnabled,
+                        repeatState = repeatState,
+                        isDownloading = downloadState.isDownloading,
+                        accentColor = palette.accent,
+                        onOpenLibrary = { showLibrary = true },
+                        onToggleShuffle = { viewModel.toggleShuffle() },
+                        onCycleRepeat = { viewModel.cycleRepeatMode() },
+                        onOpenDownloader = {
+                            downloaderInitialUrl = ""
+                            showDownloader = true
+                        },
+                    )
+
+                    Spacer(Modifier.height(8.dp))
                 }
 
-                // Full Library Overlay (All Songs | Playlists | Artists)
+                // Silky iOS Slide-Up Library Overlay
                 AnimatedVisibility(
                     visible = showLibrary,
-                    enter = fadeIn(tween(200)),
-                    exit = fadeOut(tween(180)),
+                    enter = slideInVertically(
+                        initialOffsetY = { it / 5 },
+                        animationSpec = spring(
+                            dampingRatio = 0.88f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    ) + fadeIn(tween(220)),
+                    exit = slideOutVertically(
+                        targetOffsetY = { it / 5 },
+                        animationSpec = tween(200),
+                    ) + fadeOut(tween(180)),
                 ) {
                     LibraryScreen(
                         allSongs = allSongs,
@@ -545,14 +540,14 @@ fun AmberolMainScreen(
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
-            containerColor = Color(0xFF241F1C),
+            containerColor = Color(0xFF221E1C),
             titleContentColor = Color.White,
             textContentColor = Color.White.copy(alpha = 0.85f),
             title = { Text("Amberol for Android") },
             text = {
                 Text(
-                    "Amberol is a minimalist, adaptive music player inspired by GNOME Amberol (originally created by Emmanuele Bassi, GPL-3.0-or-later).\n\n" +
-                        "Android edition maintained by Arman (@armancodes38) with built-in yt-dlp + FFmpeg audio downloading, custom playlists, and Artists A–Z browsing.",
+                    "Created and maintained by Arman (@armancodes38).\n\n" +
+                        "A minimalist, adaptive music player for Android inspired by GNOME Amberol, built with Kotlin, Jetpack Compose, Media3, and a built-in yt-dlp + FFmpeg audio downloader.",
                 )
             },
             confirmButton = {
@@ -560,6 +555,152 @@ fun AmberolMainScreen(
                     Text("Close", color = palette.accent)
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun GlassCircleButton(
+    size: androidx.compose.ui.unit.Dp,
+    fillAlpha: Float = 0.12f,
+    borderAlpha: Float = 0.16f,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = fillAlpha))
+            .border(0.85.dp, Color.White.copy(alpha = borderAlpha), CircleShape)
+            .iosBounceClick(pressedScale = 0.88f, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun FloatingGlassDock(
+    shuffleEnabled: Boolean,
+    repeatState: RepeatState,
+    isDownloading: Boolean,
+    accentColor: Color,
+    onOpenLibrary: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onOpenDownloader: () -> Unit,
+) {
+    val dockShape = RoundedCornerShape(32.dp)
+    Row(
+        modifier = Modifier
+            .widthIn(max = 310.dp)
+            .fillMaxWidth()
+            .shadow(
+                elevation = 18.dp,
+                shape = dockShape,
+                ambientColor = Color.Black.copy(alpha = 0.45f),
+                spotColor = Color.Black.copy(alpha = 0.55f),
+            )
+            .clip(dockShape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.14f),
+                        Color.White.copy(alpha = 0.08f),
+                    ),
+                ),
+            )
+            .border(1.dp, Color.White.copy(alpha = 0.18f), dockShape)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DockIconButton(
+            icon = Icons.AutoMirrored.Rounded.QueueMusic,
+            contentDescription = "Library",
+            active = false,
+            accentColor = accentColor,
+            onClick = onOpenLibrary,
+        )
+
+        DockIconButton(
+            icon = Icons.Rounded.Shuffle,
+            contentDescription = "Shuffle",
+            active = shuffleEnabled,
+            accentColor = accentColor,
+            onClick = onToggleShuffle,
+        )
+
+        DockIconButton(
+            icon = if (repeatState == RepeatState.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+            contentDescription = "Repeat",
+            active = repeatState != RepeatState.OFF,
+            accentColor = accentColor,
+            onClick = onCycleRepeat,
+        )
+
+        // Downloader dock icon with live subtle spinner while downloading
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(
+                    if (isDownloading) accentColor.copy(alpha = 0.22f)
+                    else Color.Transparent,
+                )
+                .iosBounceClick(pressedScale = 0.86f, onClick = onOpenDownloader),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isDownloading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(36.dp),
+                    strokeWidth = 2.dp,
+                    color = accentColor,
+                )
+            }
+            Icon(
+                imageVector = Icons.Rounded.Download,
+                contentDescription = "Music Downloader",
+                tint = if (isDownloading) accentColor else Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DockIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit,
+) {
+    val bgColor by animateColorAsState(
+        targetValue = if (active) Color.White.copy(alpha = 0.22f) else Color.Transparent,
+        animationSpec = tween(220),
+        label = "dockBg",
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (active) accentColor else Color.White.copy(alpha = 0.88f),
+        animationSpec = tween(220),
+        label = "dockTint",
+    )
+
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(bgColor)
+            .iosBounceClick(pressedScale = 0.86f, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = iconTint,
+            modifier = Modifier.size(22.dp),
         )
     }
 }

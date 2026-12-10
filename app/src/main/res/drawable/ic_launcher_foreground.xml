@@ -1,19 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Outer warm amber disc (GNOME Amberol inspired) -->
+
+    <!-- Soft ambient drop shadow behind the amber disc -->
     <path
-        android:fillColor="#F5A623"
-        android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z" />
-    <!-- Subtle inner ring -->
+        android:fillColor="#44000000"
+        android:pathData="M54,24 A31,31 0 1,1 53.99,24 Z" />
+
+    <!-- Outer luminous amber-gold gradient disc (GNOME Amberol signature) -->
+    <path android:pathData="M54,22 A32,32 0 1,1 53.99,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="28"
+                android:startY="22"
+                android:endX="82"
+                android:endY="86"
+                android:type="linear">
+                <item android:color="#FFD166" android:offset="0.0" />
+                <item android:color="#F6A623" android:offset="0.48" />
+                <item android:color="#E07A16" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle inner warm highlight ring -->
     <path
-        android:fillColor="#E08E16"
-        android:pathData="M54,28 A26,26 0 1,1 53.99,28 Z" />
-    <!-- Crisp white play triangle -->
+        android:fillColor="#00000000"
+        android:strokeColor="#40FFFFFF"
+        android:strokeWidth="1.4"
+        android:pathData="M54,24.5 A29.5,29.5 0 1,1 53.99,24.5 Z" />
+
+    <!-- Soft shadow beneath play glyph -->
+    <path
+        android:fillColor="#2A000000"
+        android:pathData="M45.5,42.5 C45.5,40.4 47.8,39.1 49.6,40.2 L68.6,51.7 C70.3,52.7 70.3,55.3 68.6,56.3 L49.6,67.8 C47.8,68.9 45.5,67.6 45.5,65.5 Z" />
+
+    <!-- Crisp rounded white play triangle -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M46,41 L46,67 L68,54 Z" />
+        android:pathData="M45,41.5 C45,39.4 47.3,38.1 49.1,39.2 L68.1,50.7 C69.8,51.7 69.8,54.3 68.1,55.3 L49.1,66.8 C47.3,67.9 45,66.6 45,64.5 Z" />
 </vector>
