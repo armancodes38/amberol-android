@@ -14,12 +14,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +61,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -71,7 +75,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,9 +85,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.armancodes38.amberol.data.RepeatState
 import io.github.armancodes38.amberol.ui.AmberolViewModel
+import io.github.armancodes38.amberol.ui.components.IosVolumeHud
 import io.github.armancodes38.amberol.ui.components.WaveformScrubber
+import io.github.armancodes38.amberol.ui.components.applySystemMusicVolume
 import io.github.armancodes38.amberol.ui.components.formatTimeMs
 import io.github.armancodes38.amberol.ui.components.iosBounceClick
+import io.github.armancodes38.amberol.ui.components.readSystemMusicVolume
+import kotlinx.coroutines.delay
 
 @Composable
 fun AmberolMainScreen(
@@ -114,6 +124,20 @@ fun AmberolMainScreen(
     var showDownloader by remember { mutableStateOf(false) }
     var downloaderInitialUrl by remember { mutableStateOf("") }
     var showAbout by remember { mutableStateOf(false) }
+
+    // iOS-style left-edge volume HUD triggered by vertical swipe on the right side of the banner
+    val context = LocalContext.current
+    var volumeHudVisible by remember { mutableStateOf(false) }
+    var isVolumeDragging by remember { mutableStateOf(false) }
+    var volumeFraction by remember { mutableFloatStateOf(readSystemMusicVolume(context)) }
+    var volumeTouchTick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(volumeHudVisible, isVolumeDragging, volumeTouchTick) {
+        if (volumeHudVisible && !isVolumeDragging) {
+            delay(1400L)
+            volumeHudVisible = false
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -298,42 +322,100 @@ fun AmberolMainScreen(
                     } else {
                         val song = currentSong!!
 
-                        // 1:1 Square Center-Cropped Album Cover with iOS spring scale & soft depth
+                        // 1:1 Square Center-Cropped Album Cover + Right-Side Vertical Volume Swipe Zone
                         Box(
                             modifier = Modifier
-                                .widthIn(max = 316.dp)
-                                .fillMaxWidth(0.86f)
-                                .aspectRatio(1f)
-                                .graphicsLayer {
-                                    scaleX = coverScale
-                                    scaleY = coverScale
-                                }
-                                .shadow(
-                                    elevation = if (isPlaying) 28.dp else 14.dp,
-                                    shape = RoundedCornerShape(22.dp),
-                                    ambientColor = Color.Black.copy(alpha = 0.55f),
-                                    spotColor = Color.Black.copy(alpha = 0.65f),
-                                )
-                                .clip(RoundedCornerShape(22.dp))
-                                .background(Color.White.copy(alpha = 0.10f))
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(22.dp)),
+                                .fillMaxWidth()
+                                .height(316.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (coverBitmap != null) {
-                                Image(
-                                    bitmap = coverBitmap!!.asImageBitmap(),
-                                    contentDescription = song.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Rounded.MusicNote,
-                                    contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.55f),
-                                    modifier = Modifier.size(76.dp),
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .widthIn(max = 310.dp)
+                                    .fillMaxWidth(0.86f)
+                                    .aspectRatio(1f)
+                                    .graphicsLayer {
+                                        scaleX = coverScale
+                                        scaleY = coverScale
+                                    }
+                                    .shadow(
+                                        elevation = if (isPlaying) 28.dp else 14.dp,
+                                        shape = RoundedCornerShape(22.dp),
+                                        ambientColor = Color.Black.copy(alpha = 0.55f),
+                                        spotColor = Color.Black.copy(alpha = 0.65f),
+                                    )
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(Color.White.copy(alpha = 0.10f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(22.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (coverBitmap != null) {
+                                    Image(
+                                        bitmap = coverBitmap!!.asImageBitmap(),
+                                        contentDescription = song.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Rounded.MusicNote,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.55f),
+                                        modifier = Modifier.size(76.dp),
+                                    )
+                                }
                             }
+
+                            // Invisible right-side vertical swipe zone beside/over right half of banner
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxWidth(0.50f)
+                                    .fillMaxHeight()
+                                    .pointerInput(Unit) {
+                                        detectVerticalDragGestures(
+                                            onDragStart = {
+                                                volumeFraction = readSystemMusicVolume(context)
+                                                isVolumeDragging = true
+                                                volumeHudVisible = true
+                                                volumeTouchTick++
+                                            },
+                                            onVerticalDrag = { change, dragAmount ->
+                                                change.consume()
+                                                val delta = -dragAmount / (size.height.toFloat() * 0.85f)
+                                                volumeFraction = (volumeFraction + delta).coerceIn(0f, 1f)
+                                                applySystemMusicVolume(context, volumeFraction)
+                                                volumeTouchTick++
+                                            },
+                                            onDragEnd = {
+                                                isVolumeDragging = false
+                                                volumeTouchTick++
+                                            },
+                                            onDragCancel = {
+                                                isVolumeDragging = false
+                                                volumeTouchTick++
+                                            },
+                                        )
+                                    },
+                            )
+
+                            // iOS-style floating volume slider sliding smoothly from the left edge
+                            IosVolumeHud(
+                                visible = volumeHudVisible,
+                                volumeFraction = volumeFraction,
+                                onVolumeDrag = { delta ->
+                                    isVolumeDragging = true
+                                    volumeHudVisible = true
+                                    volumeFraction = (volumeFraction + delta).coerceIn(0f, 1f)
+                                    applySystemMusicVolume(context, volumeFraction)
+                                    volumeTouchTick++
+                                },
+                                onDragFinished = {
+                                    isVolumeDragging = false
+                                    volumeTouchTick++
+                                },
+                                modifier = Modifier.align(Alignment.CenterStart),
+                            )
                         }
 
                         Spacer(Modifier.height(28.dp))

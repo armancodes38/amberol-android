@@ -2,7 +2,7 @@
 
 # Amberol for Android
 
-**A minimalist, adaptive local music player for Android with a built-in YouTube / YouTube Music audio downloader.**
+**A minimalist, adaptive local music player for Android with a macOS/iOS-inspired glass UI and a built-in YouTube / YouTube Music audio downloader.**
 
 Created and maintained by **[Arman (@armancodes38)](https://github.com/armancodes38)**.
 
@@ -16,9 +16,9 @@ Created and maintained by **[Arman (@armancodes38)](https://github.com/armancode
 
 ## Overview
 
-**Amberol for Android** is a ground-up native Android music player written in **Kotlin**, **Jetpack Compose**, and **AndroidX Media3 (ExoPlayer)**, inspired by the clean, distraction-free aesthetic of GNOME Amberol.
+**Amberol for Android** is a ground-up native Android music player written in **Kotlin**, **Jetpack Compose**, and **AndroidX Media3 (ExoPlayer)**, inspired by the distraction-free aesthetic of GNOME Amberol and refined with smooth macOS/iOS-style motion and glass controls.
 
-It combines an adaptive album-art player with a built-in `yt-dlp` + `FFmpeg` audio downloader so you can save tracks and playlists directly to your phone's `Music/Amberol` folder with crisp `1:1` square cover art and clean metadata.
+It pairs a luminous adaptive cover-art player with a built-in `yt-dlp` + `FFmpeg` audio downloader so you can save single tracks and full playlists directly into `Music/Amberol` with crisp `1:1` square cover art and clean metadata.
 
 ---
 
@@ -26,14 +26,26 @@ It combines an adaptive album-art player with a built-in `yt-dlp` + `FFmpeg` aud
 
 | Feature | Description |
 | :--- | :--- |
-| **Adaptive Cover-Art Gradient** | Extracts each song's dominant palette via AndroidX `Palette` and smoothly animates a luminous 3-stop gradient with a soft radial ambient glow behind the cover art. |
-| **macOS / iOS-Style Floating Glass Dock** | Minimalist, uncluttered Now Playing screen with a sleek translucent floating dock (`Library`, `Shuffle`, `Repeat`, `Downloader`) and spring-animated micro-interactions. |
+| **Luminous Adaptive Cover-Art Gradient** | Extracts each song's dominant palette via AndroidX `Palette` and smoothly animates a 3-stop gradient with a soft radial ambient glow behind the cover art (even on dark/monochrome covers). |
+| **macOS / iOS Floating Glass Dock** | Minimalist, uncluttered Now Playing screen with a sleek translucent floating dock (`Library`, `Shuffle`, `Repeat`, `Downloader`) and spring-animated micro-interactions. |
+| **iOS-Style Volume Swipe HUD** | Swipe up or down on the right side of the album cover to smoothly adjust media volume — a frosted-glass vertical iOS volume slider glides in from the left edge with live fill, auto-contrasting speaker glyph, percentage readout, and auto-hide. |
 | **Interactive Hairline Waveform Scrubber** | Tap or drag across the fine 74-bar vertical waveform to seek with crisp elapsed and remaining time readouts. |
-| **Apple Music–Style Spring Cover Art** | Automatically center-crops widescreen (16:9) thumbnails into crisp `1:1` square album art that gently scales with spring physics when playing or paused. |
-| **Library Tabs (`All Songs`, `Playlists`, `Artists`)** | Browse your full library, create persistent custom playlists with a searchable song picker, or jump through Artists using a Contacts-style **A–Z quick-jump sidebar** with preserved scroll position. |
-| **Live Refresh & Sorting** | Refresh your library anytime without interrupting playback, search instantly, and sort by Title, Artist, Album, Duration, or Recently Added. |
-| **Built-in Music Downloader** | Paste any YouTube or YouTube Music link — or use Android's **Share → Amberol** menu — to download single songs or full playlists as `.opus` with embedded `720×720` square artwork into `Music/Amberol`. Includes a 1-tap **Update yt-dlp** button. |
-| **Background & Lock-Screen Playback** | Powered by Media3 `MediaSessionService` with media notification controls and headphone-unplug auto-pause. |
+| **Apple Music–Style Spring Cover Art** | Automatically center-crops widescreen (16:9) thumbnails into crisp `1:1` square album art that gently expands with spring physics when playing and relaxes when paused. |
+| **Smart Library (`All Songs`, `Playlists`, `Artists`)** | Browse your full library, create unlimited persistent custom playlists with a searchable song picker, or jump through Artists using a Contacts-style **A–Z quick-jump sidebar** with preserved scroll position. |
+| **Live Refresh, Search & Sorting** | Refresh your library anytime without interrupting playback, filter instantly, and sort by Title (A–Z / Z–A), Artist, Album, Duration, or Recently Added. |
+| **Built-in Music Downloader (`yt-dlp` + `FFmpeg`)** | Paste any YouTube or YouTube Music link — or use Android's **Share → Amberol** menu — to download single songs or full playlists as `.opus` with embedded `720×720` square artwork into `Music/Amberol` via Scoped-Storage–safe `MediaStore` export. Includes a 1-tap **Update yt-dlp** button. |
+| **Background & Lock-Screen Playback** | Powered by Media3 `MediaSessionService` with media notification controls and automatic pause on headphone unplug. |
+
+---
+
+## Gestures & Controls
+
+| Gesture / Control | Action |
+| :--- | :--- |
+| **Swipe Up / Down (Right side of banner)** | Adjust volume with the sliding left-edge iOS volume HUD |
+| **Tap / Drag Waveform** | Seek to any timestamp |
+| **Share → Amberol** *(from YouTube / YT Music)* | Opens the built-in Music Downloader with the link pre-filled |
+| **Tap / Drag `A–Z` Bar** *(Artists tab)* | Instantly jump to artists starting with that letter |
 
 ---
 
@@ -42,7 +54,7 @@ It combines an adaptive album-art player with a built-in `yt-dlp` + `FFmpeg` aud
 1. Open the [**Latest Release**](https://github.com/armancodes38/amberol-android/releases/latest).
 2. Download **`Amberol-Android.apk`**.
 3. Tap the APK on your Android device to install (allow *Install unknown apps* if prompted).
-4. Grant audio access when prompted, then enjoy your local music or tap the **Download** icon to add new tracks.
+4. Grant audio permission when prompted, then enjoy your local music or tap the **Download** icon in the dock to add new tracks.
 
 ---
 
