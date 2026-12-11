@@ -44,8 +44,17 @@ class AmberolViewModel(application: Application) : AndroidViewModel(application)
 
     private val playlistStore = PlaylistStore(application)
     private val downloader = MusicDownloader(application)
+    private val prefs = application.getSharedPreferences(
+        AmberolPlaybackService.PREFS_NAME,
+        android.content.Context.MODE_PRIVATE,
+    )
 
     private var controller: MediaController? = null
+
+    private val _appVolume = MutableStateFlow(
+        prefs.getFloat(AmberolPlaybackService.KEY_APP_VOLUME, 1.0f).coerceIn(0f, 1f),
+    )
+    val appVolume: StateFlow<Float> = _appVolume.asStateFlow()
 
     private val _allSongs = MutableStateFlow<List<Song>>(emptyList())
     val allSongs: StateFlow<List<Song>> = _allSongs.asStateFlow()
@@ -144,6 +153,7 @@ class AmberolViewModel(application: Application) : AndroidViewModel(application)
                 val mc = MediaController.Builder(getApplication(), token).buildAsync().await()
                 controller = mc
                 mc.addListener(playerListener)
+                mc.volume = AmberolPlaybackService.perceptualGain(_appVolume.value)
                 _isPlaying.value = mc.isPlaying
                 _shuffleEnabled.value = mc.shuffleModeEnabled
                 _repeatState.value = when (mc.repeatMode) {
@@ -250,6 +260,13 @@ class AmberolViewModel(application: Application) : AndroidViewModel(application)
         SortOption.RECENT -> list.sortedByDescending { it.dateAddedSec }
     }
 
+    fun setAppVolume(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        _appVolume.value = clamped
+        prefs.edit().putFloat(AmberolPlaybackService.KEY_APP_VOLUME, clamped).apply()
+        controller?.volume = AmberolPlaybackService.perceptualGain(clamped)
+    }
+
     fun playSongs(songs: List<Song>, startIndex: Int = 0) {
         if (songs.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, songs.lastIndex)
@@ -261,6 +278,7 @@ class AmberolViewModel(application: Application) : AndroidViewModel(application)
         loadCoverAndPalette(target)
 
         val mc = controller ?: return
+        mc.volume = AmberolPlaybackService.perceptualGain(_appVolume.value)
         mc.setMediaItems(songs.map { it.toMediaItem() }, safeIndex, 0L)
         mc.prepare()
         mc.play()

@@ -28,7 +28,8 @@ It pairs a luminous adaptive cover-art player with a built-in `yt-dlp` + `FFmpeg
 | :--- | :--- |
 | **Luminous Adaptive Cover-Art Gradient** | Extracts each song's dominant palette via AndroidX `Palette` and smoothly animates a 3-stop gradient with a soft radial ambient glow behind the cover art (even on dark/monochrome covers). |
 | **macOS / iOS Floating Glass Dock** | Minimalist, uncluttered Now Playing screen with a sleek translucent floating dock (`Library`, `Shuffle`, `Repeat`, `Downloader`) and spring-animated micro-interactions. |
-| **Game-Friendly Background Audio** | Plays smoothly in the background alongside games and other apps without taking exclusive audio focus or interfering with your phone's system / per-app volume mixer. |
+| **Independent App-Specific Volume** | Ultra-minimal Windows-Amberol-style volume bar with a subtle animated `%` readout that adjusts **only Amberol's software volume** (perceptual curve, persisted across restarts & track changes) without touching system or game volume — works on every Android device. |
+| **Smart Audio Focus & Auto-Resume** | Automatically pauses for phone calls, headphone unplug, or videos in YouTube/Instagram, and seamlessly resumes playback when you leave those apps. |
 | **Interactive Hairline Waveform Scrubber** | Tap or drag across the fine 74-bar vertical waveform to seek with crisp elapsed and remaining time readouts. |
 | **Apple Music–Style Spring Cover Art** | Automatically center-crops widescreen (16:9) thumbnails into crisp `1:1` square album art that gently expands with spring physics when playing and relaxes when paused. |
 | **Smart Library (`All Songs`, `Playlists`, `Artists`)** | Browse your full library, create unlimited persistent custom playlists with a searchable song picker, or jump through Artists using a Contacts-style **A–Z quick-jump sidebar** with preserved scroll position. |

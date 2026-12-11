@@ -14,12 +14,15 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
@@ -71,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +89,7 @@ import io.github.armancodes38.amberol.ui.AmberolViewModel
 import io.github.armancodes38.amberol.ui.components.WaveformScrubber
 import io.github.armancodes38.amberol.ui.components.formatTimeMs
 import io.github.armancodes38.amberol.ui.components.iosBounceClick
+import kotlin.math.roundToInt
 
 @Composable
 fun AmberolMainScreen(
@@ -109,6 +117,7 @@ fun AmberolMainScreen(
     val downloadState by viewModel.downloadState.collectAsState()
     val downloaderReady by viewModel.downloaderReady.collectAsState()
     val downloaderError by viewModel.downloaderInitError.collectAsState()
+    val appVolume by viewModel.appVolume.collectAsState()
 
     var showLibrary by remember { mutableStateOf(false) }
     var showDownloader by remember { mutableStateOf(false) }
@@ -453,6 +462,14 @@ fun AmberolMainScreen(
                             }
                         }
 
+                        Spacer(Modifier.height(22.dp))
+
+                        // Minimal Windows-Amberol-style independent app-volume bar (works on ALL Android devices)
+                        MinimalAppVolumeBar(
+                            volume = appVolume,
+                            onVolumeChange = { viewModel.setAppVolume(it) },
+                        )
+
                         Spacer(Modifier.weight(1f))
                     }
 
@@ -555,6 +572,110 @@ fun AmberolMainScreen(
                     Text("Close", color = palette.accent)
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun MinimalAppVolumeBar(
+    volume: Float,
+    onVolumeChange: (Float) -> Unit,
+) {
+    var isAdjusting by remember { mutableStateOf(false) }
+    val fill by animateFloatAsState(
+        targetValue = volume.coerceIn(0f, 1f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "appVolFill",
+    )
+
+    Row(
+        modifier = Modifier
+            .widthIn(max = 310.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Animated percentage label on the left while adjusting (just like Windows Amberol)
+        AnimatedVisibility(
+            visible = isAdjusting,
+            enter = fadeIn(tween(140)),
+            exit = fadeOut(tween(240)),
+        ) {
+            Text(
+                text = "${(fill * 100f).roundToInt()}%",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.85f),
+            )
+        }
+
+        Icon(
+            imageVector = if (fill <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff
+            else Icons.AutoMirrored.Rounded.VolumeDown,
+            contentDescription = "App volume low",
+            tint = Color.White.copy(alpha = 0.65f),
+            modifier = Modifier
+                .size(16.dp)
+                .iosBounceClick { onVolumeChange(if (fill > 0.01f) 0f else 0.7f) },
+        )
+
+        // Sleek frosted glass track (tap or drag smoothly)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(24.dp)
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                        onVolumeChange(frac)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            isAdjusting = true
+                            val frac = (offset.x / size.width.toFloat()).coerceIn(0f, 1f)
+                            onVolumeChange(frac)
+                        },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            val frac = (change.position.x / size.width.toFloat()).coerceIn(0f, 1f)
+                            onVolumeChange(frac)
+                        },
+                        onDragEnd = { isAdjusting = false },
+                        onDragCancel = { isAdjusting = false },
+                    )
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (isAdjusting) 6.dp else 4.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.White.copy(alpha = 0.20f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fill)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(Color.White.copy(alpha = 0.92f)),
+                )
+            }
+        }
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = "App volume max",
+            tint = Color.White.copy(alpha = 0.65f),
+            modifier = Modifier
+                .size(16.dp)
+                .iosBounceClick { onVolumeChange(1.0f) },
         )
     }
 }
