@@ -28,7 +28,7 @@ It pairs a luminous adaptive cover-art player with a built-in `yt-dlp` + `FFmpeg
 | :--- | :--- |
 | **Luminous Adaptive Cover-Art Gradient** | Extracts each song's dominant palette via AndroidX `Palette` and smoothly animates a 3-stop gradient with a soft radial ambient glow behind the cover art (even on dark/monochrome covers). |
 | **macOS / iOS Floating Glass Dock** | Minimalist, uncluttered Now Playing screen with a sleek translucent floating dock (`Library`, `Shuffle`, `Repeat`, `Downloader`) and spring-animated micro-interactions. |
-| **iOS-Style Volume Swipe HUD** | Swipe up or down on the right side of the album cover to smoothly adjust media volume — a frosted-glass vertical iOS volume slider glides in from the left edge with live fill, auto-contrasting speaker glyph, percentage readout, and auto-hide. |
+| **Game-Friendly Background Audio** | Plays smoothly in the background alongside games and other apps without taking exclusive audio focus or interfering with your phone's system / per-app volume mixer. |
 | **Interactive Hairline Waveform Scrubber** | Tap or drag across the fine 74-bar vertical waveform to seek with crisp elapsed and remaining time readouts. |
 | **Apple Music–Style Spring Cover Art** | Automatically center-crops widescreen (16:9) thumbnails into crisp `1:1` square album art that gently expands with spring physics when playing and relaxes when paused. |
 | **Smart Library (`All Songs`, `Playlists`, `Artists`)** | Browse your full library, create unlimited persistent custom playlists with a searchable song picker, or jump through Artists using a Contacts-style **A–Z quick-jump sidebar** with preserved scroll position. |
@@ -42,7 +42,6 @@ It pairs a luminous adaptive cover-art player with a built-in `yt-dlp` + `FFmpeg
 
 | Gesture / Control | Action |
 | :--- | :--- |
-| **Swipe Up / Down (Right side of banner)** | Adjust volume with the sliding left-edge iOS volume HUD |
 | **Tap / Drag Waveform** | Seek to any timestamp |
 | **Share → Amberol** *(from YouTube / YT Music)* | Opens the built-in Music Downloader with the link pre-filled |
 | **Tap / Drag `A–Z` Bar** *(Artists tab)* | Instantly jump to artists starting with that letter |
